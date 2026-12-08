@@ -55,7 +55,7 @@ class SchoolSoftCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             tokens = await self.client.refresh(refresh_token)
         except SchoolSoftAuthError as err:
             raise ConfigEntryAuthFailed(
-                "SchoolSoft refused the stored login; sign in again with BankID."
+                "SchoolSoft refused the stored login; sign in again."
             ) from err
         except SchoolSoftError as err:
             raise UpdateFailed(f"Token refresh failed: {err}") from err

@@ -8,9 +8,8 @@ aiohttp so Home Assistant can poll them.
 Endpoints (``{base}`` defaults to ``https://sms.schoolsoft.se``):
 
 Auth (``clientId=vApp``)
-    GET  {base}/{school}/rest-api/login/parent/bankid/secure        -> QR + session
-    GET  {base}/{school}/rest-api/login/parent/bankid/secure/collect -> poll
-    GET  {base}/{school}/rest-api/login/parent/bankid/secure/redirect -> 302 ?code=
+    GET  {base}/{school}/rest-api/login/parent/password?username=&password=&...  -> ?code= or 2FA session
+    GET  {base}/{school}/rest-api/login/parent/password/code?sessionid=&code=    -> ?code=
     POST {base}/{school}/rest-api/login/token?clientId=vApp&grantType=code&code=&codeVerifier=
     POST {base}/{school}/rest-api/login/token?clientId=vApp&grantType=refresh_token&refreshToken=
 
@@ -99,14 +98,12 @@ def generate_pkce() -> tuple[str, str, str]:
 
 
 @dataclass
-class BankIdSession:
-    """An in-flight BankID login."""
+class PasswordLogin:
+    """An in-flight username/password login awaiting a 2FA (TOTP) code."""
 
     session_id: str
-    qr_svg_b64: str
-    autostart_token: str
+    form_type: str
     verifier: str
-    state: str
 
 
 @dataclass
@@ -156,86 +153,67 @@ class SchoolSoftClient:
     def _root(self) -> str:
         return f"{self._base}/{self._school}"
 
-    def _login_params(self, state: str) -> dict[str, str]:
+    # ---------- username / password (+ TOTP) login ----------
+
+    async def start_password(
+        self, username: str, password: str
+    ) -> TokenPair | PasswordLogin:
+        """Begin an app username/password login.
+
+        Returns a :class:`TokenPair` when the account needs no second factor,
+        or a :class:`PasswordLogin` when a TOTP (or other 2FA) code is required
+        next (the common case for guardian accounts, where TOTP is mandatory).
+
+        The SchoolSoft SPA drives ``GET /rest-api/login/parent/password`` with
+        the credentials and the OAuth/PKCE params in the query string. On
+        success the response carries a ``redirect_uri`` holding the auth code;
+        otherwise it carries a ``sessionId`` and ``formType`` for the 2FA step.
+        """
         from .const import CLIENT_ID, REDIRECT_URI
 
-        return {"state": state, "client_id": CLIENT_ID, "redirect_uri": REDIRECT_URI}
-
-    # ---------- BankID login ----------
-
-    async def start_bankid(self) -> BankIdSession:
-        """Begin a mobile BankID login and return the QR/session to display."""
-        verifier, _challenge, state = generate_pkce()
-        url = f"{self._root}/rest-api/login/parent/bankid/secure"
-        data = await self._get_json(url, params=self._login_params(state))
-        session_id = data.get("sessionId") or data.get("grandidObject", {}).get("sessionId")
-        qr = data.get("QRCode") or data.get("grandidObject", {}).get("QRCode")
-        autostart = data.get("autoStartToken") or data.get("grandidObject", {}).get(
-            "autoStartToken"
-        )
-        if not session_id or not qr:
-            raise SchoolSoftError("BankID start did not return a session/QR code")
-        return BankIdSession(session_id, qr, autostart or "", verifier, state)
-
-    async def poll_bankid(self, sess: BankIdSession) -> tuple[str, str | None]:
-        """Poll once. Return (status, qr). status in pending|complete|failed.
-
-        On a fresh QR the SVG is returned so the dialog can animate it.
-        """
-        url = f"{self._root}/rest-api/login/parent/bankid/secure/collect"
-        params = {**self._login_params(sess.state), "grandidsession": sess.session_id}
+        verifier, challenge, state = generate_pkce()
+        params = {
+            "username": username,
+            "password": password,
+            "state": state,
+            "client_id": CLIENT_ID,
+            "redirect_uri": REDIRECT_URI,
+            "code_challenge": challenge,
+            "code_challenge_method": "S256",
+            "lang": "1",
+        }
+        url = f"{self._root}/rest-api/login/parent/password"
         data = await self._get_json(url, params=params)
-        grandid = data.get("grandidObject", data)
-        # Completed: the collect payload carries the verified identity.
-        if data.get("username") or data.get("userAttributes"):
-            return "complete", None
-        message = grandid.get("message") or {}
-        status = message.get("status")
-        if status == "complete":
-            return "complete", None
-        if status == "failed":
+
+        redirect = data.get("redirect_uri")
+        if redirect:
+            return await self._exchange_code(self._code_or_raise(redirect), verifier)
+
+        session_id = data.get("sessionId")
+        if not session_id:
             raise SchoolSoftAuthError(
-                f"BankID login failed: {message.get('hintCode', 'unknown')}"
+                data.get("userMessage") or "Unexpected login response from SchoolSoft"
             )
-        new_qr = grandid.get("QRCode")
-        return "pending", new_qr
+        return PasswordLogin(session_id, str(data.get("formType") or ""), verifier)
 
-    async def finish_bankid(self, sess: BankIdSession) -> TokenPair:
-        """Turn an approved BankID session into an Eva token pair.
-
-        The React SPA finishes by letting SchoolSoft redirect to
-        ``redirect_uri?code=<code>&state=<state>`` and then exchanges the code.
-        We follow that redirect manually to read the code, then exchange it.
-        """
-        code = await self._collect_auth_code(sess)
-        return await self._exchange_code(code, sess.verifier)
-
-    async def _collect_auth_code(self, sess: BankIdSession) -> str:
-        url = f"{self._root}/rest-api/login/parent/bankid/secure/redirect"
-        params = {**self._login_params(sess.state), "grandidsession": sess.session_id}
-        async with self._session.get(
-            url, params=params, headers=_APP_HEADERS, allow_redirects=False
-        ) as resp:
-            # Preferred: a 3xx to redirect_uri?code=...
-            location = resp.headers.get("Location")
-            if location:
-                code = _code_from_url(location)
-                if code:
-                    return code
-            body = await resp.text()
-            if resp.status == 401 or "No client" in body:
-                raise SchoolSoftAuthError(
-                    "SchoolSoft rejected the login hand-off with "
-                    f"'No client' (HTTP {resp.status}). The redirect_uri/client "
-                    "pairing is not accepted for this instance. See the README "
-                    "'No client' section."
-                )
-            code = _code_from_url(str(resp.url))
-            if code:
-                return code
+    async def submit_2fa(self, login: PasswordLogin, code: str) -> TokenPair:
+        """Submit the TOTP/2FA code and exchange the resulting auth code."""
+        params = {"sessionid": login.session_id, "code": code.strip(), "lang": "1"}
+        url = f"{self._root}/rest-api/login/parent/password/code"
+        data = await self._get_json(url, params=params)
+        redirect = data.get("redirect_uri")
+        if not redirect:
             raise SchoolSoftAuthError(
-                f"Could not read an auth code from the BankID redirect (HTTP {resp.status})."
+                data.get("userMessage") or "The verification code was not accepted"
             )
+        return await self._exchange_code(self._code_or_raise(redirect), login.verifier)
+
+    @staticmethod
+    def _code_or_raise(redirect_uri: str) -> str:
+        code = _code_from_url(redirect_uri)
+        if not code:
+            raise SchoolSoftAuthError("No auth code in the SchoolSoft redirect")
+        return code
 
     async def _exchange_code(self, code: str, verifier: str) -> TokenPair:
         from .const import CLIENT_ID

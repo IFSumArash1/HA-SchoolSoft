@@ -3,34 +3,29 @@
     "step": {
       "user": {
         "title": "SchoolSoft",
-        "description": "Ange skolans SchoolSoft-identifierare. För Internationella Engelska Skolan är det `engelska` (från adressen sms.schoolsoft.se/engelska/).",
+        "description": "Logga in med ditt SchoolSoft **app-användarnamn och lösenord** (ställ in dessa under Inställningar i SchoolSoft om du bara använder BankID idag). Skolidentifieraren är slug:en från din SchoolSoft-adress — för Internationella Engelska Skolan är det `engelska` (sms.schoolsoft.se/engelska/).",
         "data": {
           "school": "Skolidentifierare (URL-slug)",
-          "base_url": "SchoolSoft bas-URL"
+          "base_url": "SchoolSoft bas-URL",
+          "username": "App-användarnamn",
+          "password": "App-lösenord"
         }
       },
-      "bankid": {
-        "title": "Logga in med BankID",
-        "description": "Öppna BankID-appen och skanna QR-koden, eller använd den här länken på samma enhet: `{autostart}`\n\n{qr}"
-      },
-      "reauth_confirm": {
-        "title": "Logga in på SchoolSoft igen",
-        "description": "Din SchoolSoft-session har gått ut. Fortsätt för att logga in igen med BankID."
-      },
-      "failed": {
-        "title": "Inloggningen misslyckades",
-        "description": "BankID-inloggningen kunde inte slutföras: {error}\n\nSkicka för att försöka igen.",
-        "data": {}
+      "totp": {
+        "title": "Tvåfaktorskod",
+        "description": "Ange den 6-siffriga koden från din autentiseringsapp (Google Authenticator / TOTP). Detta behövs bara en gång — därefter förnyar integrationen sin egen token.",
+        "data": {
+          "code": "Autentiseringskod"
+        }
       }
     },
-    "progress": {
-      "bankid": "**På den här enheten (telefon):** [Öppna BankID]({autostart}) och godkänn inloggningen, återvänd sedan hit.\n\n**På en annan enhet:** öppna BankID-appen och skanna QR-koden:\n\n{qr}\n\n_Väntar på signering…_"
-    },
     "error": {
-      "login_failed": "Inloggningen slutfördes inte."
+      "invalid_auth": "Fel användarnamn eller lösenord, eller så saknar kontot app-lösenord. Ställ in app-användarnamn/lösenord i SchoolSofts inställningar och försök igen.",
+      "invalid_code": "Verifieringskoden godtogs inte. Kontrollera din autentiseringsapp och försök igen.",
+      "cannot_connect": "Kunde inte nå SchoolSoft. Kontrollera skolidentifieraren och bas-URL:en."
     },
     "abort": {
-      "cannot_connect": "Kunde inte nå SchoolSoft. Kontrollera skolidentifieraren och bas-URL:en.",
+      "cannot_connect": "Kunde inte nå SchoolSoft efter inloggning.",
       "already_configured": "Det här vårdnadshavarkontot är redan konfigurerat.",
       "reauth_successful": "Inloggad igen."
     }

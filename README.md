@@ -2,9 +2,10 @@
 
 Brings SchoolSoft **guardian** data into Home Assistant: each child's unread
 news, assignments/tests, next calendar event, tomorrow's next lesson, today's
-lunch, and a "PE next school day" binary sensor. It signs in with **mobile
-BankID** (QR code shown inside the Home Assistant setup dialog) and keeps
-itself signed in by rotating the SchoolSoft refresh token.
+lunch, and a "PE next school day" binary sensor. It signs in with your
+SchoolSoft **app username and password** (plus a one-time authenticator code)
+and keeps itself signed in by rotating the SchoolSoft refresh token — no
+further interaction after setup.
 
 It mirrors the sensor idea of the InfoMentor integration, so both children's
 school info can live side by side on a dashboard.
@@ -15,31 +16,39 @@ school info can live side by side on a dashboard.
 > it holds a login to your children's full school records. Use at your own
 > risk. See `NOTICE` for attribution and license.
 
-## Status / honesty note
+## Why username/password and not BankID?
 
-- The **token refresh and all data endpoints** are ported closely from the
-  MIT `better-schoolsoft` project and are high-confidence.
-- The **BankID login hand-off** (turning an approved BankID session into an
-  OAuth code) is the one step that could not be fully verified ahead of time.
-  During live probing, the browser flow's final
-  `…/bankid/secure/redirect` call returned `401 {"userMessage":"No client"}`.
-  The working browser implementations instead receive the code on their
-  redirect and exchange it. This integration follows the redirect and reads
-  the code out of it. **If the first sign-in fails with a "No client" error,
-  that step needs a small adjustment for your instance** — see below.
+The guardian **BankID** web flow cannot be completed by a third-party client:
+SchoolSoft issues the authorization code only via
+`…/bankid/secure/redirect`, which returns `401 {"userMessage":"No client"}`
+for any client/`redirect_uri` that is not one of SchoolSoft's own registered
+ones. This was verified with live BankID sign-ins — it fails the same way in a
+real browser. The **app username/password** flow has no such restriction, so
+this integration uses it.
+
+Guardian accounts have a **mandatory TOTP** second factor (Google
+Authenticator), so setup asks for a 6-digit code once. After that the rotating
+refresh token keeps the integration signed in on its own.
+
+## Before you start — set up an app login in SchoolSoft
+
+If you normally sign in with BankID only, create an app login first:
+
+1. Sign in to SchoolSoft as a guardian.
+2. In **Settings**, set an **app username and password**.
+3. Set up **two-factor authentication (Google Authenticator / TOTP)** — this is
+   mandatory for guardian accounts. Keep your authenticator app handy.
 
 ## Install (Home Assistant 2026.11+)
 
 HACS has been replaced by the built-in **Marketplace**. Add this as a custom
 repository:
 
-1. Push this folder to a **public GitHub repository** (the `custom_components/`
-   layout here is already correct).
-2. In Home Assistant: **Settings → Marketplace → Add from link** (top right).
-3. Enter `your-github/schoolsoft-ha` and **Add**. Approve the GitHub device
+1. In Home Assistant: **Settings → Marketplace → Add from link** (top right).
+2. Enter `IFSumArash1/HA-SchoolSoft` and **Add**. Approve the GitHub device
    sign-in if prompted (read-only, public repos).
-4. Select **SchoolSoft** in the list → **Install**.
-5. **Restart Home Assistant** if a Repair asks you to.
+3. Select **SchoolSoft** in the list → **Install**.
+4. **Restart Home Assistant**.
 
 Alternatively, copy `custom_components/schoolsoft/` into your HA
 `config/custom_components/` folder and restart.
@@ -49,8 +58,8 @@ Alternatively, copy `custom_components/schoolsoft/` into your HA
 1. **Settings → Devices & services → Add integration → SchoolSoft**.
 2. Enter the school slug — for Internationella Engelska Skolan it is
    **`engelska`** (from `sms.schoolsoft.se/engelska/`). Leave the base URL as
-   `https://sms.schoolsoft.se`.
-3. A **BankID QR code** appears. Scan it with the BankID app and approve.
+   `https://sms.schoolsoft.se`. Enter your **app username and password**.
+3. Enter the **6-digit authenticator code** when prompted (one time).
 4. The integration finds your children automatically and creates a device per
    child with these entities:
 
@@ -63,8 +72,9 @@ Alternatively, copy `custom_components/schoolsoft/` into your HA
 | `sensor.…_lunch_today` | Today's lunch (full menu in attributes) |
 | `binary_sensor.…_pe_next_school_day` | On when PE/idrott is scheduled |
 
-When the refresh token is eventually rejected, Home Assistant shows a **Reauth**
-prompt — open it and scan BankID once more.
+The integration stores only the rotating **refresh token** — not your password.
+If the refresh token is eventually rejected, Home Assistant shows a **Reauth**
+prompt; sign in again with your app username/password and a fresh code.
 
 ## Sensors that may need tuning after first real data
 
@@ -76,20 +86,13 @@ prompt — open it and scan BankID once more.
   `assignments` and schedule attributes and adjust `sensor.py` / `coordinator.py`
   (`_has_pe`, `_assignments_split`) to match the real field names if needed.
 
-## The "No client" error
+## Troubleshooting
 
-If sign-in fails with `No client`, SchoolSoft rejected the
-`client_id` / `redirect_uri` pairing for this instance. Things to try, in
-`custom_components/schoolsoft/const.py` and `api.py`:
-
-1. Confirm `CLIENT_ID = "vApp"` and the route is the **parent** route.
-2. The `redirect_uri` may need to match a value SchoolSoft accepts. The
-   `_collect_auth_code` method in `api.py` is the single place that turns the
-   approved BankID session into a code — that is where to adjust the final
-   call (e.g. a different `secure/redirect` parameterisation, or reading the
-   `code` from a 302 `Location`).
-3. Compare against the live flow in your browser's dev tools while signing in
-   to `sms.schoolsoft.se/engelska/` and match the exact final requests.
+- **"Wrong username or password, or this account has no app password set."** —
+  you need an *app* username/password set in SchoolSoft settings (BankID alone
+  is not enough). See "Before you start" above.
+- **The verification code was not accepted** — the TOTP code is time-based;
+  make sure your phone's clock is correct and enter a fresh code.
 
 ## Credits
 

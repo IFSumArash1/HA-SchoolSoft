@@ -3,34 +3,29 @@
     "step": {
       "user": {
         "title": "SchoolSoft",
-        "description": "Enter your school's SchoolSoft identifier. For Internationella Engelska Skolan this is `engelska` (from the URL sms.schoolsoft.se/engelska/).",
+        "description": "Sign in with your SchoolSoft **app username and password** (set these under Settings in SchoolSoft if you only use BankID today). The school identifier is the slug from your SchoolSoft URL — for Internationella Engelska Skolan it is `engelska` (sms.schoolsoft.se/engelska/).",
         "data": {
           "school": "School identifier (URL slug)",
-          "base_url": "SchoolSoft base URL"
+          "base_url": "SchoolSoft base URL",
+          "username": "App username",
+          "password": "App password"
         }
       },
-      "bankid": {
-        "title": "Sign in with BankID",
-        "description": "Open the BankID app and scan this QR code, or use this link on the same device: `{autostart}`\n\n{qr}"
-      },
-      "reauth_confirm": {
-        "title": "Sign in to SchoolSoft again",
-        "description": "Your SchoolSoft session has expired. Continue to sign in again with BankID."
-      },
-      "failed": {
-        "title": "Login failed",
-        "description": "The BankID login could not be completed: {error}\n\nSubmit to try again.",
-        "data": {}
+      "totp": {
+        "title": "Two-factor code",
+        "description": "Enter the 6-digit code from your authenticator app (Google Authenticator / TOTP). This is only needed once — after this the integration refreshes its own token.",
+        "data": {
+          "code": "Authenticator code"
+        }
       }
     },
-    "progress": {
-      "bankid": "**On this device (phone):** [Open BankID]({autostart}) and approve the login, then return here.\n\n**On another device:** open the BankID app and scan this QR code:\n\n{qr}\n\n_Waiting for you to sign…_"
-    },
     "error": {
-      "login_failed": "The login did not complete."
+      "invalid_auth": "Wrong username or password, or this account has no app password set. Set an app username/password in SchoolSoft settings and try again.",
+      "invalid_code": "That verification code was not accepted. Check your authenticator app and try again.",
+      "cannot_connect": "Could not reach SchoolSoft. Check the school identifier and base URL."
     },
     "abort": {
-      "cannot_connect": "Could not reach SchoolSoft. Check the school identifier and base URL.",
+      "cannot_connect": "Could not reach SchoolSoft after signing in.",
       "already_configured": "This guardian account is already set up.",
       "reauth_successful": "Signed in again successfully."
     }

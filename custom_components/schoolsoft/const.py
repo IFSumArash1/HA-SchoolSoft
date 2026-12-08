@@ -19,13 +19,10 @@ DEFAULT_SCHOOL = "engelska"
 # OAuth / app client used by the official "Vårdnadshavare" app.
 CLIENT_ID = "vApp"
 USER_TYPE = "parent"
-# A loopback redirect the BankID flow reports the auth code to. The code is
-# read out of the redirect ourselves; nothing actually listens on this port.
+# The app-login flow returns the auth code in a redirect to this URI, which we
+# read out of the response ourselves; its value is otherwise unused. (Unlike
+# BankID, the username/password flow does not validate it against a whitelist.)
 REDIRECT_URI = "http://127.0.0.1:43117/callback"
 
 # The access token lives ~15 min; refresh comfortably inside that.
 UPDATE_INTERVAL = timedelta(minutes=10)
-
-# How long to keep polling BankID collect before giving up (seconds).
-BANKID_TIMEOUT = 180
-BANKID_POLL_INTERVAL = 2.0
