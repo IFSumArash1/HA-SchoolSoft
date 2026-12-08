@@ -49,7 +49,10 @@ class SchoolSoftConfigFlow(ConfigFlow, domain=DOMAIN):
         self._login_task: asyncio.Task[TokenPair] | None = None
         self._tokens: TokenPair | None = None
         self._error: str | None = None
-        self._reauth_entry_id: str | None = None
+        # Note: do not use the name ``_reauth_entry_id`` here — recent Home
+        # Assistant defines that as a read-only property on ConfigFlow, and
+        # assigning to it raises AttributeError when the flow is constructed.
+        self._reauth_id: str | None = None
 
     async def async_step_user(
         self, user_input: dict[str, Any] | None = None
@@ -145,8 +148,8 @@ class SchoolSoftConfigFlow(ConfigFlow, domain=DOMAIN):
         }
 
         await self.async_set_unique_id(f"{self._school}:{parent.user_id}")
-        if self._reauth_entry_id:
-            entry = self.hass.config_entries.async_get_entry(self._reauth_entry_id)
+        if self._reauth_id:
+            entry = self.hass.config_entries.async_get_entry(self._reauth_id)
             if entry:
                 return self.async_update_reload_and_abort(entry, data=data)
         self._abort_if_unique_id_configured()
@@ -173,7 +176,7 @@ class SchoolSoftConfigFlow(ConfigFlow, domain=DOMAIN):
         self, entry_data: dict[str, Any]
     ) -> ConfigFlowResult:
         """Triggered when the stored refresh token is rejected."""
-        self._reauth_entry_id = self.context["entry_id"]
+        self._reauth_id = self.context["entry_id"]
         self._school = entry_data[CONF_SCHOOL]
         self._base_url = entry_data.get(CONF_BASE_URL, DEFAULT_BASE_URL)
         self._client = SchoolSoftClient(
