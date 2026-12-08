@@ -60,6 +60,36 @@ def _b64url(raw: bytes) -> str:
     return base64.urlsafe_b64encode(raw).rstrip(b"=").decode("ascii")
 
 
+def normalize_endpoint(base_url: str, school: str) -> tuple[str, str]:
+    """Clean up what the user typed into (base, school).
+
+    People often paste the whole start-page URL
+    (``https://sms.schoolsoft.se/engelska/react/#/parent/startpage``) into the
+    base field, or leave a ``/engelska`` path on it. The REST path is built as
+    ``{base}/{school}/rest-api/...`` so any stray path turns into a 404 served
+    by the web front-end. Reduce the base to ``scheme://host`` and take the
+    school as a single slug, borrowing it from the base path if the field is
+    left empty.
+    """
+    base_url = (base_url or "").strip()
+    school = (school or "").strip()
+
+    parsed = urlparse(base_url if "://" in base_url else f"https://{base_url}")
+    host = f"{parsed.scheme}://{parsed.netloc}" if parsed.netloc else base_url
+    path_segments = [seg for seg in parsed.path.split("/") if seg]
+
+    if "://" in school:
+        school_path = [seg for seg in urlparse(school).path.split("/") if seg]
+        school = school_path[0] if school_path else ""
+    else:
+        school = school.strip("/").split("/")[0] if school.strip("/") else ""
+
+    if not school and path_segments:
+        school = path_segments[0]
+
+    return host.rstrip("/"), school
+
+
 def generate_pkce() -> tuple[str, str, str]:
     """Return (code_verifier, code_challenge, state), matching the SPA's PKCE."""
     verifier = "".join(secrets.choice(_PKCE_ALPHABET) for _ in range(128))
@@ -120,8 +150,7 @@ class SchoolSoftClient:
         base_url: str,
     ) -> None:
         self._session = session
-        self._school = school.strip().strip("/")
-        self._base = base_url.rstrip("/")
+        self._base, self._school = normalize_endpoint(base_url, school)
 
     @property
     def _root(self) -> str:

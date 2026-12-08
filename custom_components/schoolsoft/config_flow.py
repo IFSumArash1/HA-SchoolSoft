@@ -19,6 +19,7 @@ from .api import (
     SchoolSoftClient,
     SchoolSoftError,
     TokenPair,
+    normalize_endpoint,
 )
 from .const import (
     BANKID_POLL_INTERVAL,
@@ -59,8 +60,10 @@ class SchoolSoftConfigFlow(ConfigFlow, domain=DOMAIN):
     ) -> ConfigFlowResult:
         """Collect the school slug, then move to the BankID QR step."""
         if user_input is not None:
-            self._school = user_input[CONF_SCHOOL].strip().strip("/")
-            self._base_url = user_input.get(CONF_BASE_URL, DEFAULT_BASE_URL).rstrip("/")
+            self._base_url, self._school = normalize_endpoint(
+                user_input.get(CONF_BASE_URL, DEFAULT_BASE_URL),
+                user_input[CONF_SCHOOL],
+            )
             self._client = SchoolSoftClient(
                 async_create_clientsession(self.hass), self._school, self._base_url
             )
