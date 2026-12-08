@@ -1,0 +1,50 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "SchoolSoft",
+        "description": "Ange skolans SchoolSoft-identifierare. För Internationella Engelska Skolan är det `engelska` (från adressen sms.schoolsoft.se/engelska/).",
+        "data": {
+          "school": "Skolidentifierare (URL-slug)",
+          "base_url": "SchoolSoft bas-URL"
+        }
+      },
+      "bankid": {
+        "title": "Logga in med BankID",
+        "description": "Öppna BankID-appen och skanna QR-koden, eller använd den här länken på samma enhet: `{autostart}`\n\n{qr}"
+      },
+      "reauth_confirm": {
+        "title": "Logga in på SchoolSoft igen",
+        "description": "Din SchoolSoft-session har gått ut. Fortsätt för att logga in igen med BankID."
+      },
+      "failed": {
+        "title": "Inloggningen misslyckades",
+        "description": "BankID-inloggningen kunde inte slutföras: {error}\n\nSkicka för att försöka igen.",
+        "data": {}
+      }
+    },
+    "progress": {
+      "bankid": "Öppna BankID-appen på din telefon och godkänn inloggningen."
+    },
+    "error": {
+      "login_failed": "Inloggningen slutfördes inte."
+    },
+    "abort": {
+      "cannot_connect": "Kunde inte nå SchoolSoft. Kontrollera skolidentifieraren och bas-URL:en.",
+      "already_configured": "Det här vårdnadshavarkontot är redan konfigurerat.",
+      "reauth_successful": "Inloggad igen."
+    }
+  },
+  "entity": {
+    "sensor": {
+      "unread_news": { "name": "Olästa meddelanden" },
+      "assignments": { "name": "Uppgifter" },
+      "next_event": { "name": "Nästa händelse" },
+      "next_lesson_tomorrow": { "name": "Nästa lektion imorgon" },
+      "lunch_today": { "name": "Lunch idag" }
+    },
+    "binary_sensor": {
+      "pe_tomorrow": { "name": "Idrott nästa skoldag" }
+    }
+  }
+}

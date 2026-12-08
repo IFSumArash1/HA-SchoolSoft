@@ -1,0 +1,50 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "SchoolSoft",
+        "description": "Enter your school's SchoolSoft identifier. For Internationella Engelska Skolan this is `engelska` (from the URL sms.schoolsoft.se/engelska/).",
+        "data": {
+          "school": "School identifier (URL slug)",
+          "base_url": "SchoolSoft base URL"
+        }
+      },
+      "bankid": {
+        "title": "Sign in with BankID",
+        "description": "Open the BankID app and scan this QR code, or use this link on the same device: `{autostart}`\n\n{qr}"
+      },
+      "reauth_confirm": {
+        "title": "Sign in to SchoolSoft again",
+        "description": "Your SchoolSoft session has expired. Continue to sign in again with BankID."
+      },
+      "failed": {
+        "title": "Login failed",
+        "description": "The BankID login could not be completed: {error}\n\nSubmit to try again.",
+        "data": {}
+      }
+    },
+    "progress": {
+      "bankid": "Open the BankID app on your phone and approve the login."
+    },
+    "error": {
+      "login_failed": "The login did not complete."
+    },
+    "abort": {
+      "cannot_connect": "Could not reach SchoolSoft. Check the school identifier and base URL.",
+      "already_configured": "This guardian account is already set up.",
+      "reauth_successful": "Signed in again successfully."
+    }
+  },
+  "entity": {
+    "sensor": {
+      "unread_news": { "name": "Unread news" },
+      "assignments": { "name": "Assignments" },
+      "next_event": { "name": "Next event" },
+      "next_lesson_tomorrow": { "name": "Next lesson tomorrow" },
+      "lunch_today": { "name": "Lunch today" }
+    },
+    "binary_sensor": {
+      "pe_tomorrow": { "name": "PE next school day" }
+    }
+  }
+}
