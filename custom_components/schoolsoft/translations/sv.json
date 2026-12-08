@@ -24,7 +24,7 @@
       }
     },
     "progress": {
-      "bankid": "Öppna BankID-appen på din telefon och godkänn inloggningen."
+      "bankid": "**På den här enheten (telefon):** [Öppna BankID]({autostart}) och godkänn inloggningen, återvänd sedan hit.\n\n**På en annan enhet:** öppna BankID-appen och skanna QR-koden:\n\n{qr}\n\n_Väntar på signering…_"
     },
     "error": {
       "login_failed": "Inloggningen slutfördes inte."

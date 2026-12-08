@@ -93,14 +93,23 @@ class SchoolSoftConfigFlow(ConfigFlow, domain=DOMAIN):
 
         if not self._login_task.done():
             qr = self._bankid.qr_svg_b64 if self._bankid else ""
-            autostart = self._bankid.autostart_token if self._bankid else ""
+            token = self._bankid.autostart_token if self._bankid else ""
+            # BankID universal link: tapping it on the same device opens the
+            # BankID app with this session's autostart token. redirect=null
+            # means "come back here yourself" — the server-side poll finishes
+            # the login regardless of where the browser lands.
+            launch = (
+                f"https://app.bankid.com/?autostarttoken={token}&redirect=null"
+                if token
+                else ""
+            )
             data_uri = f"data:image/svg+xml;base64,{qr}"
             return self.async_show_progress(
                 step_id="bankid",
                 progress_action="bankid",
                 description_placeholders={
-                    "qr": f"![BankID QR]({data_uri})",
-                    "autostart": autostart,
+                    "qr": f"![BankID QR]({data_uri})" if qr else "",
+                    "autostart": launch,
                 },
                 progress_task=self._login_task,
             )

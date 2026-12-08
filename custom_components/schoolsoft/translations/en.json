@@ -24,7 +24,7 @@
       }
     },
     "progress": {
-      "bankid": "Open the BankID app on your phone and approve the login."
+      "bankid": "**On this device (phone):** [Open BankID]({autostart}) and approve the login, then return here.\n\n**On another device:** open the BankID app and scan this QR code:\n\n{qr}\n\n_Waiting for you to sign…_"
     },
     "error": {
       "login_failed": "The login did not complete."
